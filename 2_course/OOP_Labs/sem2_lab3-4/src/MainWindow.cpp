@@ -127,6 +127,14 @@ void MainWindow::createActions()
 void MainWindow::createDocks()
 {
     auto* view = menuBar()->addMenu(tr("&Вид"));
+    lineNumbersAction_ = view->addAction(tr("Показывать номера строк"));
+    lineNumbersAction_->setObjectName("lineNumbersAction");
+    lineNumbersAction_->setCheckable(true);
+    connect(lineNumbersAction_, &QAction::toggled, this, [this](bool visible) {
+        for (int i = 0; i < tabs_->count(); ++i)
+            qobject_cast<DocumentEditor*>(tabs_->widget(i))->setLineNumbersVisible(visible);
+    });
+    view->addSeparator();
     auto* explorer = new QDockWidget(tr("Проводник"), this);
     explorer->setObjectName("explorerDock");
     auto* tree = new QTreeView(explorer);
@@ -180,11 +188,12 @@ DocumentEditor* MainWindow::newDocument()
 
 void MainWindow::attachEditor(DocumentEditor* editor)
 {
+    editor->setLineNumbersVisible(lineNumbersAction_->isChecked());
     new SyntaxHighlighter(editor->document());
     connect(editor->document(), &QTextDocument::modificationChanged,
             this, &MainWindow::updateDocuments);
-    connect(editor, &QTextEdit::cursorPositionChanged, this, &MainWindow::updateCursor);
-    connect(editor, &QTextEdit::copyAvailable, this, &MainWindow::updateActions);
+    connect(editor, &QPlainTextEdit::cursorPositionChanged, this, &MainWindow::updateCursor);
+    connect(editor, &QPlainTextEdit::copyAvailable, this, &MainWindow::updateActions);
     tabs_->addTab(editor, editor->displayName()); // Qt получает владение страницей.
     tabs_->setCurrentWidget(editor);
     applySyntax(editor);

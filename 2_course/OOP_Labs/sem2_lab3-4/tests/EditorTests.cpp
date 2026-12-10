@@ -21,6 +21,7 @@
 #include <QTextBlock>
 #include <QTextLayout>
 #include <QTimer>
+#include <QScrollBar>
 
 class MemoryReader : public SyntaxSettingsReader
 {
@@ -296,6 +297,70 @@ private slots:
         w->newDocument();
         QTest::keyClick(w->currentEditor(), Qt::Key_F4, Qt::ControlModifier);
         QTRY_COMPARE(tabs->count(), 1);
+    }
+    void lineNumbersAcrossTabs()
+    {
+        std::unique_ptr<MainWindow> w(window());
+        w->show();
+        auto* action = w->findChild<QAction*>("lineNumbersAction");
+        QVERIFY(action && action->isCheckable());
+        auto* first = w->currentEditor();
+        QVERIFY(!action->isChecked());
+        QCOMPARE(first->lineNumberAreaWidth(), 0);
+        first->setPlainText("one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine");
+        const QString original = first->toPlainText();
+        const bool modified = first->document()->isModified();
+        action->trigger();
+        QVERIFY(first->lineNumbersVisible());
+        QCOMPARE(first->toPlainText(), original);
+        QCOMPARE(first->document()->isModified(), modified);
+        auto* area = first->findChild<QWidget*>("lineNumberArea");
+        QVERIFY(area && area->isVisible());
+        const int oneDigitWidth = area->width();
+        QVERIFY(oneDigitWidth > 0);
+        QStringList lines;
+        for (int i = 1; i <= 120; ++i) lines.append(QString("int value%1 = %1;").arg(i));
+        const QString text = lines.join('\n');
+        first->setPlainText(text);
+        QTRY_VERIFY(area->width() > oneDigitWidth);
+        QVERIFY(first->viewport()->geometry().left() >= area->geometry().right());
+        auto* second = w->newDocument();
+        QVERIFY(second->lineNumbersVisible());
+        QVERIFY(w->closeDocument(1));
+        QCOMPARE(w->currentEditor(), first);
+
+        // Открытые после включения файлы также получают панель номеров.
+        QTemporaryDir directory;
+        const QString path = directory.filePath("numbered.cpp");
+        write(path, text.toUtf8());
+        QVERIFY(w->openFile(path));
+        auto* opened = w->currentEditor();
+        QVERIFY(opened->lineNumbersVisible());
+        opened->moveCursor(QTextCursor::End);
+        QCoreApplication::processEvents();
+        QVERIFY(opened->verticalScrollBar()->value() > 0);
+        QVERIFY(opened->cursorRect().top() >= 0);
+        QVERIFY(opened->cursorRect().bottom() <= opened->viewport()->height());
+        w->resize(850, 500);
+        QCoreApplication::processEvents();
+        auto* openedArea = opened->findChild<QWidget*>("lineNumberArea");
+        QCOMPARE(openedArea->height(), opened->contentsRect().height());
+        if (qEnvironmentVariableIsSet("EDITOR_TEST_SCREENSHOT"))
+            QVERIFY(w->grab().save(qEnvironmentVariable("EDITOR_TEST_SCREENSHOT")));
+        QVERIFY(w->saveDocument(opened));
+        QFile saved(path);
+        QVERIFY(saved.open(QIODevice::ReadOnly | QIODevice::Text));
+        QCOMPARE(QString::fromUtf8(saved.readAll()), text);
+
+        action->trigger();
+        QVERIFY(!first->lineNumbersVisible());
+        QVERIFY(!opened->lineNumbersVisible());
+        QVERIFY(openedArea->isHidden());
+        QCOMPARE(opened->lineNumberAreaWidth(), 0);
+        QVERIFY(!opened->document()->isModified());
+        QVERIFY(w->closeAll());
+        action->trigger(); // Переключение доступно даже без открытых документов.
+        QVERIFY(w->newDocument()->lineNumbersVisible());
     }
     void exitCancellation()
     {

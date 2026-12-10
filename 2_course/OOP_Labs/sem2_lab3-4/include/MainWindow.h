@@ -44,5 +44,6 @@ private:
     QList<QAction*> documentActions_;
     QAction* cutAction_ = nullptr;
     QAction* copyAction_ = nullptr;
+    QAction* lineNumbersAction_ = nullptr;
     int untitledCounter_ = 0;
 };
