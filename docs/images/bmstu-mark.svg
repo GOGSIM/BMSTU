@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 88 88" fill="none">
+  <title>BMSTU C++ engineering portfolio</title>
+  <rect x="1" y="1" width="86" height="86" rx="22" fill="#101E34" stroke="#294466" stroke-width="2"/>
+  <path d="M22 30 12 40l10 10M66 30l10 10-10 10" stroke="#78B8FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m44 19-16 39h32L44 19Zm0 0v51M28 58l16 12 16-12M28 58l16-18 16 18" stroke="#78B8FF" stroke-width="1.7" stroke-linejoin="round"/>
+  <path d="M44 40V19M44 40l16 18M44 40 28 58M44 40v30" stroke="#56D9B6" stroke-width="1.7"/>
+  <g fill="#56D9B6">
+    <circle cx="44" cy="19" r="3"/><circle cx="28" cy="58" r="3"/>
+    <circle cx="60" cy="58" r="3"/><circle cx="44" cy="40" r="3"/><circle cx="44" cy="70" r="3"/>
+  </g>
+</svg>
